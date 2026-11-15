@@ -392,7 +392,10 @@ export class SessionService implements OnModuleDestroy, OnModuleInit, OnApplicat
    */
   async updateConfig(id: string, dto: UpdateSessionConfigDto): Promise<SessionConfigResponseDto> {
     const session = await this.findOne(id);
-    const config = { ...(session.config ?? {}) };
+    const stored: unknown = session.config;
+    // A restored config can be valid JSON without being an object.
+    const config: Record<string, unknown> =
+      typeof stored === 'object' && stored !== null && !Array.isArray(stored) ? { ...stored } : {};
 
     for (const key of ['autoRejectCalls', 'maxReconnectAttempts', 'reconnectBaseDelay'] as const) {
       const value = dto[key];
