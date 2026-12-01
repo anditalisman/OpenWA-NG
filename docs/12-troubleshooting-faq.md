@@ -195,6 +195,19 @@ setting. If you are behind a TLS proxy, ignore that warning — the directive is
 > `docker-compose.yml` topology), which serves the dashboard over HTTPS and makes the upgrade a
 > no-op.
 
+### Issue: QR tidak muncul pada halaman `/login/` dan start gagal dengan `auth timeout`
+
+WhatsApp Web dapat mengarahkan browser yang belum ditautkan ke `/login/`. Pada halaman ini,
+state socket disediakan oleh `WAWebBackendEventBus`, bukan `WAWebSocketModel`.
+Fork memakai whatsapp-web.js 1.34.8 dengan `scripts/patch-wwebjs-login-route.js` untuk menangani
+perbedaan tersebut. Patch mencakup boot, event autentikasi, pairing code, logout, dan pembacaan state.
+
+Jalankan `npm ci` untuk install dari source, atau bangun ulang image melalui Dockerfile repo ini.
+Image menjalankan patch tanpa `--best-effort`, sehingga bentuk library yang tidak didukung menggagalkan build.
+Pada install yang sudah memakai 1.34.8, patch juga dapat diterapkan dengan
+`node scripts/patch-wwebjs-login-route.js`, lalu restart aplikasi. Jangan hapus folder kredensial
+hanya karena QR tidak muncul.
+
 ### Issue: Session Won't Connect
 
 **Symptoms:**
