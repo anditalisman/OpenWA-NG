@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Catat `watchdog_probe_slow` beserta durasi ketika pemeriksaan sesi yang hidup membutuhkan setidaknya 5 detik (#2175).
+
+### Added
+
 - `GET /sessions/{sessionId}/messages` accepts `inlineMedia=false`, which omits every inline media
   payload and leaves each row's `{ omitted, sizeBytes }` marker plus the media endpoint. The budget
   bounds one response, so a paged walk pulls up to 8 MiB of base64 per page; a client reading many
