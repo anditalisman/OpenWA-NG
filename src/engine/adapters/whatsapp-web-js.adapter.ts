@@ -332,13 +332,16 @@ export class WhatsAppWebJsAdapter extends EventEmitter implements IWhatsAppEngin
       // as a rejection, which boundedReady adopts and rethrows past the only exit that builds the marker,
       // leaving every call site to emit with no media field at all. It is the same "no usable media"
       // outcome as the timeout below, so it takes the same null sentinel.
-      const download = msg.downloadMedia().catch((error: unknown) => {
-        this.logger.warn('Inbound media download failed; emitting the omitted marker', {
-          msgId,
-          error: String(error),
+      const download = msg
+        .downloadMedia()
+        .then(media => media ?? null)
+        .catch((error: unknown) => {
+          this.logger.warn('Inbound media download failed; emitting the omitted marker', {
+            msgId,
+            error: String(error),
+          });
+          return null;
         });
-        return null;
-      });
       resolveBounded(
         withInboundDownloadTimeout(download, inboundMediaTimeoutMs(), () =>
           this.logger.warn(
