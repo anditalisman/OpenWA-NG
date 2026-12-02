@@ -5121,39 +5121,42 @@ describe('WhatsAppWebJsAdapter inbound media concurrency (slot held until the re
     expect(started).toEqual(['m1', 'm2', 'm7']);
   });
 
-  it('returns the omitted marker for a rejecting download and releases the slot for the next one', async () => {
-    process.env.INBOUND_MEDIA_CONCURRENCY = '1';
-    process.env.MEDIA_DOWNLOAD_TIMEOUT_MS = '10000'; // long: we want the reject, not the timeout
-    process.env.MEDIA_DOWNLOAD_MAX_BYTES = String(10 * 1024 * 1024);
-    process.env.MEDIA_DOWNLOAD_ENABLED = 'true';
-    jest.useFakeTimers();
+  it.each(['reject', 'undefined'] as const)(
+    'returns the omitted marker for %s and releases the slot for the next download',
+    async outcome => {
+      process.env.INBOUND_MEDIA_CONCURRENCY = '1';
+      process.env.MEDIA_DOWNLOAD_TIMEOUT_MS = '10000'; // long: we want the reject, not the timeout
+      process.env.MEDIA_DOWNLOAD_MAX_BYTES = String(10 * 1024 * 1024);
+      process.env.MEDIA_DOWNLOAD_ENABLED = 'true';
+      jest.useFakeTimers();
 
-    const adapter = newAdapter();
-    const calls: string[] = [];
-    const makeMsg = (id: string, behavior: 'reject' | 'resolve'): unknown => ({
-      id: { _serialized: id },
-      _data: { size: 100, mimetype: 'image/png' },
-      downloadMedia: jest.fn(() => {
-        calls.push(id);
-        return behavior === 'reject'
-          ? Promise.reject(new Error('download blew up'))
-          : Promise.resolve({ mimetype: 'image/png', data: Buffer.from('ok').toString('base64') });
-      }),
-    });
-    const cap = (m: unknown): Promise<unknown> =>
-      (adapter as unknown as { capInboundMediaFor: (msg: unknown) => Promise<unknown> }).capInboundMediaFor(m);
+      const adapter = newAdapter();
+      const calls: string[] = [];
+      const makeMsg = (id: string, behavior: 'reject' | 'undefined' | 'resolve'): unknown => ({
+        id: { _serialized: id },
+        _data: { size: 100, mimetype: 'image/png' },
+        downloadMedia: jest.fn(() => {
+          calls.push(id);
+          if (behavior === 'reject') return Promise.reject(new Error('download blew up'));
+          if (behavior === 'undefined') return Promise.resolve(undefined);
+          return Promise.resolve({ mimetype: 'image/png', data: Buffer.from('ok').toString('base64') });
+        }),
+      });
+      const cap = (m: unknown): Promise<unknown> =>
+        (adapter as unknown as { capInboundMediaFor: (msg: unknown) => Promise<unknown> }).capInboundMediaFor(m);
 
-    // A rejection is the same "no usable media" outcome as the disabled, pre-gate and timeout exits, and
-    // reports it the same way. It used to be the one download outcome with no exit of its own: the caller's
-    // race adopted it and rethrew, so every call site dropped the media field entirely.
-    await expect(cap(makeMsg('bad', 'reject'))).resolves.toEqual(
-      expect.objectContaining({ mimetype: 'image/png', omitted: true, sizeBytes: 100 }),
-    );
-    // Slot must have been released despite the rejection — the next download proceeds and resolves.
-    const media = (await cap(makeMsg('good', 'resolve'))) as { mimetype: string; data: string };
-    expect(media.data).toBe(Buffer.from('ok').toString('base64'));
-    expect(calls).toEqual(['bad', 'good']);
-  });
+      // A rejection is the same "no usable media" outcome as the disabled, pre-gate and timeout exits, and
+      // reports it the same way. It used to be the one download outcome with no exit of its own: the caller's
+      // race adopted it and rethrew, so every call site dropped the media field entirely.
+      await expect(cap(makeMsg('bad', outcome))).resolves.toEqual(
+        expect.objectContaining({ mimetype: 'image/png', omitted: true, sizeBytes: 100 }),
+      );
+      // Slot must have been released despite the rejection — the next download proceeds and resolves.
+      const media = (await cap(makeMsg('good', 'resolve'))) as { mimetype: string; data: string };
+      expect(media.data).toBe(Buffer.from('ok').toString('base64'));
+      expect(calls).toEqual(['bad', 'good']);
+    },
+  );
 });
 
 /**

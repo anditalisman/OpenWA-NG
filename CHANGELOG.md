@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Catat `watchdog_probe_slow` beserta durasi ketika pemeriksaan sesi yang hidup membutuhkan setidaknya 5 detik (#2175).
 - `GET /sessions/{sessionId}/messages` accepts `inlineMedia=false`, which omits every inline media
   payload and leaves each row's `{ omitted, sizeBytes }` marker plus the media endpoint. The budget
   bounds one response, so a paged walk pulls up to 8 MiB of base64 per page; a client reading many
@@ -53,6 +54,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `400`.
 
 ### Fixed
+
+- Pulihkan QR dan pairing pada halaman WhatsApp Web `/login/` dengan patch #2162. Naikkan whatsapp-web.js dari 1.34.7 ke 1.34.8 sebagai prasyarat (#2103), sesuaikan marker kesiapan, dan hapus patch block yang sudah ditangani library. Puppeteer tetap 24.38.0.
+
+- Perbarui Engine.IO ke 6.6.13, socket.io-adapter ke 2.5.9, ws ke 8.23.1, serta cross-spawn ke 7.1.2 untuk perbaikan keamanan dependency (#2177).
+
+- Abaikan config sesi tersimpan yang bukan objek ketika menerima PATCH config, agar elemen array atau karakter string tidak menjadi key (#2089).
 
 - whatsapp-web.js: a reloaded page whose event listeners fail to attach is no longer counted as recovered. The liveness probe answers alive only while the navigation window lasts, then fails so the watchdog restarts the session instead of leaving it READY without inbound messages. The ready-sync install patch now resets its marker for every page (`per-page marker reset applied` on an existing install).
 - Flag the stored copy of a message deleted on whatsapp-web.js by its bare key id as revoked; it stayed in place before because the row is keyed by the serialized id.

@@ -195,6 +195,19 @@ setting. If you are behind a TLS proxy, ignore that warning — the directive is
 > `docker-compose.yml` topology), which serves the dashboard over HTTPS and makes the upgrade a
 > no-op.
 
+### Issue: QR tidak muncul pada halaman `/login/` dan start gagal dengan `auth timeout`
+
+WhatsApp Web dapat mengarahkan browser yang belum ditautkan ke `/login/`. Pada halaman ini,
+state socket disediakan oleh `WAWebBackendEventBus`, bukan `WAWebSocketModel`.
+Fork memakai whatsapp-web.js 1.34.8 dengan `scripts/patch-wwebjs-login-route.js` untuk menangani
+perbedaan tersebut. Patch mencakup boot, event autentikasi, pairing code, logout, dan pembacaan state.
+
+Jalankan `npm ci` untuk install dari source, atau bangun ulang image melalui Dockerfile repo ini.
+Image menjalankan patch tanpa `--best-effort`, sehingga bentuk library yang tidak didukung menggagalkan build.
+Pada install yang sudah memakai 1.34.8, patch juga dapat diterapkan dengan
+`node scripts/patch-wwebjs-login-route.js`, lalu restart aplikasi. Jangan hapus folder kredensial
+hanya karena QR tidak muncul.
+
 ### Issue: Session Won't Connect
 
 **Symptoms:**
@@ -759,6 +772,10 @@ consecutive failures as a disconnect, so a wedge is picked up in roughly 75 to 1
 value is. There is no measurement in this repo saying how large an account has to be before 180000
 is too small, so treat any value above it as an escape hatch you reached for after seeing the error
 above, not as a default worth pre-emptively setting.
+
+A probe that answers alive but takes 5 s or more is logged (`action: watchdog_probe_slow`, with
+`durationMs`), one line per slow probe. The time is measured in the gateway, so a busy page and a
+busy gateway process both show in it.
 
 > Do not set it to `0`, and do not reach for a row of nines. The gateway refuses to boot on either.
 > Puppeteer only arms its timer for a truthy value, so `0` drops the bound altogether and a wedged

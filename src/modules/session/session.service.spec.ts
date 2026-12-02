@@ -6317,6 +6317,14 @@ describe('SessionService', () => {
       });
     });
 
+    it.each(['text', ['item'], 42, true, null])('ignores a stored non-object config (%p)', async stored => {
+      (repository.findOne as jest.Mock).mockResolvedValue(createMockSession({ config: stored as never }));
+
+      await service.updateConfig('sess-uuid-1', { autoRejectCalls: true });
+
+      expect(writtenConfig()).toEqual({ autoRejectCalls: true });
+    });
+
     it('merges into the opaque column, leaving keys it does not own untouched', async () => {
       (repository.findOne as jest.Mock).mockResolvedValue(
         createMockSession({ config: { autoRejectCalls: false, somethingOperatorPutHere: 'keep me' } }),
