@@ -3,7 +3,7 @@ import { Contact } from '../interfaces/whatsapp-engine.interface';
 import { EngineTransportError } from '../../common/errors/engine-transport.error';
 import { RecipientUnreachableError } from '../../common/errors/recipient-unreachable.error';
 import { parseWaId, userPart } from '../identity/wa-id';
-import { readWid, type SerializedWid } from '../types/whatsapp-web-js.types';
+import { readWid } from '../types/whatsapp-web-js.types';
 import { type WwebjsEngineHost } from './wwebjs-host';
 
 /** The raw whatsapp-web.js contact element type, kept local so the wwebjs `Contact` type never leaks. */
@@ -206,9 +206,7 @@ export class WwebjsContacts {
     this.host.ensureReady();
     try {
       const contacts = await this.client().getBlockedContacts();
-      const ids = contacts
-        .map(c => readWid(c.id as unknown as SerializedWid))
-        .filter((id): id is string => Boolean(id));
+      const ids = contacts.map(c => readWid(c.id)).filter((id): id is string => Boolean(id));
       return [...new Set(ids)];
     } catch (error) {
       this.host.reportIfPageTransportError(error, 'getBlockedContacts');

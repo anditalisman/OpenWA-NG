@@ -4117,7 +4117,7 @@ describe('WhatsAppWebJsAdapter call event + rejectCall', () => {
     async malformed => {
       const { adapter, onCall, client } = wireCallHandler();
 
-      client.emit('call', malformed === null ? null : liveCall(malformed as Record<string, unknown>));
+      client.emit('call', malformed === null ? null : liveCall(malformed));
 
       expect(onCall).not.toHaveBeenCalled();
       await expect(adapter.rejectCall('CALL1')).rejects.toBeInstanceOf(CallNotFoundError);
