@@ -10,6 +10,7 @@ import {
 import { SerializedWid } from '../types/whatsapp-web-js.types';
 import { toMessageMedia } from './wwebjs-messaging';
 import { type WwebjsEngineHost } from './wwebjs-host';
+import { isNotice, isUnlistedContentless } from './wwebjs-message-events';
 import { noteVideoLoadTimeout } from './wwebjs-video-load-timeout';
 import { EngineTransportError } from '../../common/errors/engine-transport.error';
 
@@ -109,13 +110,22 @@ export class WwebjsStatus {
       if (!broadcast?.msgs?.length) {
         continue;
       }
+      const eligible = broadcast.msgs.filter(
+        msg =>
+          msg.type !== MessageTypes.REVOKED &&
+          !isNotice(msg, this.host.logger) &&
+          !isUnlistedContentless(msg, this.host.logger),
+      );
+      if (eligible.length === 0) {
+        continue;
+      }
       const contact = await broadcast.getContact();
       const contactSummary = {
         id: contact.id._serialized,
         ...(contact.name ? { name: contact.name } : {}),
         ...(contact.pushname ? { pushName: contact.pushname } : {}),
       };
-      for (const msg of broadcast.msgs) {
+      for (const msg of eligible) {
         const ts = new Date(msg.timestamp * 1000);
         // Reuse the same capped/limited/timeout-bounded inbound media download the live message path
         // uses (capInboundMediaFor), so a seeded status renders identically to one that arrived live.
