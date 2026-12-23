@@ -281,6 +281,11 @@ export class ContactController {
     type: ContactAckResponseDto,
   })
   @ApiResponse({
+    status: 400,
+    description:
+      'Session not active. On whatsapp-web.js also a number WhatsApp, asked for it, holds no privacy id for.',
+  })
+  @ApiResponse({
     status: 503,
     description:
       'WhatsApp did not answer within the request budget. The change may or may not have been applied — ' +
@@ -301,6 +306,11 @@ export class ContactController {
     status: 200,
     description: 'Contact unblocked',
     type: ContactAckResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Session not active. On whatsapp-web.js also a number WhatsApp, asked for it, holds no privacy id for.',
   })
   @ApiResponse({
     status: 503,
