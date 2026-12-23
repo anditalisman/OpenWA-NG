@@ -1351,7 +1351,10 @@
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
           },
           "501": {
-            "description": "Not supported by the active engine: whatsapp-web.js reaches a WhatsApp Web internal that no longer exists, so group creation is Baileys-only."
+            "description": "On whatsapp-web.js, answered when the WhatsApp Web build the session runs has no job to create a group with. Nothing was asked of WhatsApp."
+          },
+          "503": {
+            "description": "On whatsapp-web.js, the page's New group bundle failed to load or stayed pending for ten seconds. Nothing was asked of WhatsApp, so retry after a pause. A timed-out create is not answered 503, because the group may exist."
           }
         },
         "summary": "Create a new group",
@@ -5177,6 +5180,9 @@
               }
             }
           },
+          "400": {
+            "description": "Session not active. On whatsapp-web.js also a number WhatsApp, asked for it, holds no privacy id for."
+          },
           "409": {
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
           },
@@ -5221,6 +5227,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Session not active. On whatsapp-web.js also a number WhatsApp, asked for it, holds no privacy id for."
           },
           "409": {
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
@@ -5375,7 +5384,7 @@
             }
           },
           "400": {
-            "description": "Invalid or expired invite code, or session is not started"
+            "description": "Invalid or expired invite code, session is not started, or the group needs an admin to approve new members (a request to join was sent)"
           },
           "409": {
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
@@ -6309,7 +6318,7 @@
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
           },
           "503": {
-            "description": "WhatsApp did not answer the invite-code query — retry shortly"
+            "description": "WhatsApp did not answer the invite-code query — retry shortly. On whatsapp-web.js also when WhatsApp rate-limited it or the page's invite link bundle did not load; nothing was changed."
           }
         },
         "summary": "Get group invite code/link",
@@ -6359,7 +6368,7 @@
             "description": "The session is not connected — an engine exists for it but is not `ready`: disconnected, reconnecting, or still initializing, so the request never reached WhatsApp. Wait for `ready` and retry. A session that was never started answers `400` instead, and the session lifecycle routes answer `409` for a conflicting state rather than this. One window answers this while the session still reads `ready`: WhatsApp Web periodically reloads its own page and the engine re-injects into it — for those few seconds the answer is a `409` naming the reload; retry shortly."
           },
           "503": {
-            "description": "WhatsApp did not answer the invite-code query — retry shortly"
+            "description": "WhatsApp did not answer the invite-code query — retry shortly. On whatsapp-web.js also when WhatsApp rate-limited it or the page's invite link bundle did not load; nothing was changed."
           }
         },
         "summary": "Revoke group invite code and generate new one",

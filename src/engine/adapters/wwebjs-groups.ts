@@ -207,7 +207,7 @@ export class WwebjsGroups {
     }
     // A group id is not ack-safe the way a message id is: any placeholder would be handed back as a real, addressable
     // group, so an unreadable one fails instead.
-    const groupId = readWid(result?.gid as SerializedWid | string | undefined);
+    const groupId = readWid(result?.gid);
     if (!groupId) {
       throw new Error('the group was created but its id could not be read');
     }
@@ -230,7 +230,11 @@ export class WwebjsGroups {
       return load === 'loaded' && (await page.evaluate(hasGroupCreateJobInPage)) ? 'ready' : 'missing';
     });
     if (outcome === 'unloaded') throw this.bundleNotLoaded('new group');
-    if (outcome === 'missing') throw this.noJob('createGroup(no create job on this build)');
+    // A page that reloaded meanwhile finds no job either, and that is the not-ready 409.
+    if (outcome === 'missing') {
+      this.host.ensureReady();
+      throw new EngineNotSupportedError('createGroup(no create job on this build)');
+    }
   }
 
   private page(): EvaluatePage {
@@ -278,12 +282,6 @@ export class WwebjsGroups {
     // A page that reloaded meanwhile is still booting, which ensureReady answers as the not-ready 409.
     this.host.ensureReady();
     return new EngineTransportError(`WhatsApp Web did not load the ${bundle} bundle`);
-  }
-
-  /** A build without the job. A page that reloaded meanwhile finds no job either, and that is the not-ready 409. */
-  private noJob(detail: string): Error {
-    this.host.ensureReady();
-    return new EngineNotSupportedError(detail);
   }
 
   async addParticipants(groupId: string, participants: string[]): Promise<ParticipantOperationResult[]> {
@@ -474,7 +472,10 @@ export class WwebjsGroups {
   ): string {
     if (answer === 'unloaded') throw this.bundleNotLoaded('invite link');
     if (answer === 'missing') {
-      throw this.noJob(`${verb}GroupInviteCode(no invite code job on this build)`);
+      this.host.ensureReady();
+      throw verb === 'get'
+        ? new EngineNotSupportedError('getGroupInviteCode(no invite code job on this build)')
+        : new EngineNotSupportedError('revokeGroupInviteCode(no invite code job on this build)');
     }
     if (isRetryableStatus(answer.status)) {
       throw new EngineTransportError(
@@ -570,7 +571,8 @@ export class WwebjsGroups {
     // WhatsApp in either case, so the invite is not judged.
     if (answer === 'unloaded') throw this.bundleNotLoaded('invite link');
     if (answer === 'missing') {
-      throw this.noJob('joinGroupViaInviteCode(no join job on this build)');
+      this.host.ensureReady();
+      throw new EngineNotSupportedError('joinGroupViaInviteCode(no join job on this build)');
     }
     // The group has an admin approve new members: WhatsApp took the invite as a request to join, so the invite is good.
     if (answer?.requested) {

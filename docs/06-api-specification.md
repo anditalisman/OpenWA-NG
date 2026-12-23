@@ -2728,7 +2728,7 @@ Returns the created `Group` directly (raw).
 }
 ```
 
-**Errors:** `400` validation (missing/empty `name` or `participants`, or any non-DTO field) / session not started · `401` missing/invalid `X-API-Key` · `403` key lacks OPERATOR role · `409` conflict or engine not ready (retryable) · `501` not supported on the active engine
+**Errors:** `400` validation (missing/empty `name` or `participants`, or any non-DTO field) / session not started · `401` missing/invalid `X-API-Key` · `403` key lacks OPERATOR role · `409` conflict or engine not ready (retryable) · `501` on whatsapp-web.js, the WhatsApp Web build the session runs has no job to create a group with, so nothing was asked of WhatsApp · `503` on whatsapp-web.js, the page's New group bundle failed to load or stayed pending for ten seconds: nothing was asked of WhatsApp, retry after a pause
 
 #### POST /api/sessions/:sessionId/groups/:groupId/participants
 

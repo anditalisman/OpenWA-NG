@@ -686,7 +686,7 @@ with zero OpenWA surface. Baileys-only; whatsapp-web.js has no community API at 
 
 | Library method                   | OpenWA exposure                     |
 | -------------------------------- | ----------------------------------- |
-| `acceptInvite`                   | ✅ `joinGroupViaInviteCode`         |
+| `acceptInvite`                   | ❌ **not exposed** (run in-page)    |
 | `approveGroupMembershipRequests` | ✅ `approveGroupMembershipRequests` |
 | `createGroup`                    | ✅ `createGroup`                    |
 | `getCommonGroups`                | ❌ **not exposed**                  |
@@ -985,8 +985,8 @@ adapter sources — re-derive the same way when anything changes:
   **9** wwjs-only; `sendCatalog` (unavailable on both engines) is not exposed.
 - Full engine inventory (29.5), split by the exposure legend rather than lumped: Baileys **152**
   socket methods — 48 wired into interface methods, 5 internal wiring, 29 plumbing, **70 ❌ not
-  exposed** (incl. the whole 23-method community cluster); wwjs **81** Client methods — 45 wired,
-  2 internal wiring, 1 class plumbing, **33 ❌ not exposed** (25 real capabilities + 8
+  exposed** (incl. the whole 23-method community cluster); wwjs **81** Client methods — 44 wired,
+  2 internal wiring, 1 class plumbing, **34 ❌ not exposed** (26 real capabilities + 8
   session/transport settings that are not WhatsApp capabilities). The backlog is the ❌ rows minus
   those 8 settings; 🔩 plumbing is correctly never exposed.
 - Events: Baileys **34** (15 consumed / 19 dropped), wwjs **31** (16 consumed / 15 dropped).
