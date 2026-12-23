@@ -126,8 +126,7 @@ export async function revokeInviteInPage(chatId: string): Promise<{ status: numb
  * `ServerStatusCodeError` as "no code", which the adapter read as missing admin rights: a rate limit or a server error,
  * which only means the same request may pass later, was a 403, and a refusal of the Mex class
  * (`MexServerStatusCodeError`, which carries a status too) was a bare 500. This answers the status WhatsApp gave, with
- * the code on a 2xx. A build with no job to read the code answers `'missing'` before anything was asked, and the caller
- * runs the library's own call as it always did (see {@link NO_INVITE_JOB_ERRORS}). A document with no `require` at all
+ * the code on a 2xx. A build with no job to read the code answers `'missing'` before anything was asked. A document with no `require` at all
  * is a page that is reloading, not a build without the job, and that failure is let through. The plain error the job
  * throws when WhatsApp gave no code is answered as no code; any other rejection is rethrown.
  */

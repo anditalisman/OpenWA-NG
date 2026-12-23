@@ -1178,19 +1178,39 @@ describe('WhatsAppWebJsAdapter channel-JID guard (#554 — wwebjs Channel lacks 
     });
 
     it('returns the code when WA Web supplies one', async () => {
-      const getInviteCode = jest.fn().mockResolvedValue('ABC123');
-      await expect(readyAdapter(groupChat({ getInviteCode })).getGroupInviteCode('g@g.us')).resolves.toBe('ABC123');
+      const evaluate = jest.fn().mockResolvedValue({ status: 200, code: 'ABC123' });
+      await expect(readyAdapter({ ...groupChat(), pupPage: { evaluate } }).getGroupInviteCode('g@g.us')).resolves.toBe(
+        'ABC123',
+      );
     });
 
     // WA Web yields no code when the account is not an admin of the group. String(undefined)
     // turned that into the literal 'undefined', which the controller rendered as the link
     // "https://chat.whatsapp.com/undefined" and returned with a 200.
     it.each([
-      ['getGroupInviteCode', 'getInviteCode', (a: WhatsAppWebJsAdapter) => a.getGroupInviteCode('g@g.us')],
-      ['revokeGroupInviteCode', 'revokeInvite', (a: WhatsAppWebJsAdapter) => a.revokeGroupInviteCode('g@g.us')],
-    ])('%s treats a missing code as a refusal, not the string "undefined"', async (_name, method, call) => {
-      const stub = jest.fn().mockResolvedValue(undefined);
-      await expect(call(readyAdapter(groupChat({ [method]: stub })))).rejects.toBeInstanceOf(EngineRefusedError);
+      ['getGroupInviteCode', (a: WhatsAppWebJsAdapter) => a.getGroupInviteCode('g@g.us')],
+      ['revokeGroupInviteCode', (a: WhatsAppWebJsAdapter) => a.revokeGroupInviteCode('g@g.us')],
+    ])('%s treats a missing code or a refusal status as a refusal, not "undefined"', async (_name, call) => {
+      for (const answer of [{ status: 200 }, { status: 403 }]) {
+        const pupPage = { evaluate: jest.fn().mockResolvedValue(answer) };
+        await expect(call(readyAdapter({ ...groupChat(), pupPage }))).rejects.toBeInstanceOf(EngineRefusedError);
+      }
+    });
+
+    it.each([
+      ['getGroupInviteCode', (a: WhatsAppWebJsAdapter) => a.getGroupInviteCode('g@g.us')],
+      ['revokeGroupInviteCode', (a: WhatsAppWebJsAdapter) => a.revokeGroupInviteCode('g@g.us')],
+      ['joinGroupViaInviteCode', (a: WhatsAppWebJsAdapter) => a.joinGroupViaInviteCode('CODE')],
+    ])('%s answers a rate limit as the retryable 503', async (_name, call) => {
+      const pupPage = { evaluate: jest.fn().mockResolvedValue({ status: 429 }) };
+      await expect(call(readyAdapter({ ...groupChat(), pupPage }))).rejects.toBeInstanceOf(EngineTransportError);
+    });
+
+    it('answers a join that became a membership request with a 400 that says so', async () => {
+      const pupPage = { evaluate: jest.fn().mockResolvedValue({ requested: true }) };
+      const attempt = readyAdapter({ pupPage }).joinGroupViaInviteCode('CODE');
+      await expect(attempt).rejects.toMatchObject({ status: 400 });
+      await expect(attempt).rejects.toThrow(/request to join was sent/);
     });
   });
 
@@ -5265,35 +5285,6 @@ describe('WhatsAppWebJsAdapter message_ack (unreadable id)', () => {
   });
 });
 
-describe('WhatsAppWebJsAdapter createGroup (not available on this engine)', () => {
-  const readyAdapter = (client: unknown): WhatsAppWebJsAdapter => {
-    const adapter = new WhatsAppWebJsAdapter({ sessionId: 's', sessionDataPath: './data/sessions', puppeteer: {} });
-    (adapter as unknown as { status: EngineStatus }).status = EngineStatus.READY;
-    (adapter as unknown as { client: unknown }).client = client;
-    return adapter;
-  };
-
-  // The library's own method is typed and present, so the only thing that shows it cannot work is a
-  // live call: its injected evaluate reaches a WhatsApp Web internal with no `findImpl`
-  // (`Client.js:2325`), which reached callers as a bare 500. Measured on two builds — one
-  // auto-resolved, one pinned — so this is a library limitation, not registry pin drift.
-  it('throws EngineNotSupportedError instead of calling the library', async () => {
-    const createGroup = jest.fn();
-
-    await expect(readyAdapter({ createGroup }).createGroup('team', ['628123456789@c.us'])).rejects.toBeInstanceOf(
-      EngineNotSupportedError,
-    );
-    // The point of the demotion: the caller gets a 501 and the broken page call is never made.
-    expect(createGroup).not.toHaveBeenCalled();
-  });
-
-  it('refuses before the engine is ready, like every other guarded method', async () => {
-    const adapter = new WhatsAppWebJsAdapter({ sessionId: 's', sessionDataPath: './data/sessions', puppeteer: {} });
-
-    await expect(adapter.createGroup('team', ['628123456789@c.us'])).rejects.toBeDefined();
-  });
-});
-
 describe('WhatsAppWebJsAdapter puppeteer death detection (browser/page silent death)', () => {
   type PuppeteerFakeClient = EventEmitter & {
     getState: jest.Mock;
@@ -6204,8 +6195,8 @@ describe('WhatsAppWebJsAdapter page transport error detection (wedged page fast-
   // conflated with a dead page at that call site). The dead page still has to reach the liveness
   // path rather than being reported purely as the caller's bad invite code.
   it('detects a transport error during joinGroupViaInviteCode (a 503 to the caller)', async () => {
-    const acceptInvite = jest.fn().mockRejectedValue(new Error('Protocol error: Target closed'));
-    const { adapter, onDisconnected } = readyAdapter({ acceptInvite });
+    const evaluate = jest.fn().mockRejectedValue(new Error('Protocol error: Target closed'));
+    const { adapter, onDisconnected } = readyAdapter({ pupPage: { evaluate } });
 
     await expect(adapter.joinGroupViaInviteCode('CODE123')).rejects.toBeInstanceOf(EngineTransportError);
 
@@ -6215,8 +6206,8 @@ describe('WhatsAppWebJsAdapter page transport error detection (wedged page fast-
   });
 
   it('does not report an ordinary refused invite as a disconnect', async () => {
-    const acceptInvite = jest.fn().mockRejectedValue(new Error('Evaluation failed: invite revoked'));
-    const { adapter, onDisconnected } = readyAdapter({ acceptInvite });
+    const evaluate = jest.fn().mockRejectedValue(new Error('Evaluation failed: invite revoked'));
+    const { adapter, onDisconnected } = readyAdapter({ pupPage: { evaluate } });
 
     await expect(adapter.joinGroupViaInviteCode('BAD')).rejects.toBeInstanceOf(InvalidInviteCodeError);
 
@@ -6245,22 +6236,24 @@ describe('WhatsAppWebJsAdapter group join + settings + own profile', () => {
   };
 
   describe('joinGroupViaInviteCode', () => {
-    it('returns the joined group id from acceptInvite', async () => {
-      const acceptInvite = jest.fn().mockResolvedValue('120363000@g.us');
-      await expect(readyAdapter({ acceptInvite }).joinGroupViaInviteCode('CODE123')).resolves.toBe('120363000@g.us');
-      expect(acceptInvite).toHaveBeenCalledWith('CODE123');
+    it('returns the joined group id', async () => {
+      const evaluate = jest.fn().mockResolvedValue({ gid: '120363000@g.us' });
+      await expect(readyAdapter({ pupPage: { evaluate } }).joinGroupViaInviteCode('CODE123')).resolves.toBe(
+        '120363000@g.us',
+      );
+      expect(evaluate).toHaveBeenCalledWith(expect.any(Function), 'CODE123');
     });
 
     it('maps a thrown page error to InvalidInviteCodeError (400)', async () => {
-      const acceptInvite = jest.fn().mockRejectedValue(new Error('Evaluation failed: invite revoked'));
-      await expect(readyAdapter({ acceptInvite }).joinGroupViaInviteCode('BAD')).rejects.toBeInstanceOf(
+      const evaluate = jest.fn().mockRejectedValue(new Error('Evaluation failed: invite revoked'));
+      await expect(readyAdapter({ pupPage: { evaluate } }).joinGroupViaInviteCode('BAD')).rejects.toBeInstanceOf(
         InvalidInviteCodeError,
       );
     });
 
     it('maps a gid-less result to InvalidInviteCodeError (400)', async () => {
-      const acceptInvite = jest.fn().mockResolvedValue(undefined);
-      await expect(readyAdapter({ acceptInvite }).joinGroupViaInviteCode('BAD')).rejects.toBeInstanceOf(
+      const evaluate = jest.fn().mockResolvedValue({});
+      await expect(readyAdapter({ pupPage: { evaluate } }).joinGroupViaInviteCode('BAD')).rejects.toBeInstanceOf(
         InvalidInviteCodeError,
       );
     });
@@ -6755,7 +6748,7 @@ describe('WhatsAppWebJsAdapter honest outcomes (no phantom success)', () => {
     });
 
     it('joinGroupViaInviteCode answers EngineTransportError (503) on a dead page — not 400', async () => {
-      const adapter = readyAdapter({ acceptInvite: jest.fn().mockRejectedValue(transportError()) });
+      const adapter = readyAdapter({ pupPage: { evaluate: jest.fn().mockRejectedValue(transportError()) } });
       await expect(adapter.joinGroupViaInviteCode('CODE123')).rejects.toBeInstanceOf(EngineTransportError);
     });
 
@@ -6805,7 +6798,7 @@ describe('WhatsAppWebJsAdapter honest outcomes (no phantom success)', () => {
 
     it('joinGroupViaInviteCode still maps a refused invite to InvalidInviteCodeError (400)', async () => {
       const adapter = readyAdapter({
-        acceptInvite: jest.fn().mockRejectedValue(new Error('Evaluation failed: Error: 404')),
+        pupPage: { evaluate: jest.fn().mockRejectedValue(new Error('Evaluation failed: Error: 404')) },
       });
       await expect(adapter.joinGroupViaInviteCode('BAD')).rejects.toBeInstanceOf(InvalidInviteCodeError);
     });
