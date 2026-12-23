@@ -55,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Aktifkan pembuatan grup di whatsapp-web.js, yang sebelumnya selalu menjawab `501`, dan muat modul undangan sebelum membaca, mengganti, atau memakai kode undangan grup (#2195, #2197, #2199).
+- Gagalkan start sesi ketika inject whatsapp-web.js hilang karena halaman dimuat ulang, agar sesi tidak tertahan di `INITIALIZING` tanpa QR. Batas waktu tunggu socket kini dilaporkan sebagai `504` (#2114).
+- Cari privacy id kontak sebelum blokir atau buka blokir di whatsapp-web.js; nomor tanpa privacy id dijawab `400` (#2115).
+- Sertakan vCard di isi pesan ketika beberapa kontak dibagikan sekaligus (#2111).
+- Abaikan entri sistem tanpa pengirim di riwayat, daftar chat, status, dan channel, serta pakai id pesan asli untuk pesan yang dihapus (#2079, #2086).
 - Pulihkan QR dan pairing pada halaman WhatsApp Web `/login/` dengan patch #2162. Naikkan whatsapp-web.js dari 1.34.7 ke 1.34.8 sebagai prasyarat (#2103), sesuaikan marker kesiapan, dan hapus patch block yang sudah ditangani library. Puppeteer tetap 24.38.0.
 
 - Perbarui Engine.IO ke 6.6.13, socket.io-adapter ke 2.5.9, ws ke 8.23.1, serta cross-spawn ke 7.1.2 untuk perbaikan keamanan dependency (#2177).
@@ -101,6 +106,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dependencies
 
+- Perbarui dependency dalam rentang versi yang ada untuk perbaikan keamanan, antara lain multer 2.5.0, undici 8.14.1, sharp 0.35.6, proxy-addr 2.0.8, body-parser 2.4.0, dan react-router 7.18.8, serta paksa unzipper ke 0.12.5 (#2259, #2398, #2422).
 - `browserslist` 4.28.2 to 4.28.8 in both dependency trees, closing two high-severity advisories
   (unbounded cache growth, and a crash on untrusted custom stats). Dev-only and transitive in each,
   so nothing that ships changes.
