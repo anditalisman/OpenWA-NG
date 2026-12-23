@@ -83,6 +83,14 @@ const ANY_THROW_SITE_RE = /(?:new EngineNotSupportedError|this\.unsupported)\(/;
 const CONDITIONAL_THROW_SITES: Readonly<Record<string, string>> = {
   'sendTextMessage(customPreview)':
     'wwjs sendTextMessage is supported; it refuses only when customPreview is passed, because whatsapp-web.js takes a boolean linkPreview and cannot represent a custom card',
+  'createGroup(no create job on this build)':
+    'wwjs createGroup is supported; it refuses only on a WhatsApp Web build whose New group bundle has no create job',
+  'getGroupInviteCode(no invite code job on this build)':
+    'wwjs getGroupInviteCode is supported; it refuses only on a WhatsApp Web build without the invite code job',
+  'revokeGroupInviteCode(no invite code job on this build)':
+    'wwjs revokeGroupInviteCode is supported; it refuses only on a WhatsApp Web build without the invite code job',
+  'joinGroupViaInviteCode(no join job on this build)':
+    'wwjs joinGroupViaInviteCode is supported; it refuses only on a WhatsApp Web build without the join job',
 };
 
 function readDelegateThrows(): Record<string, Set<string>> {

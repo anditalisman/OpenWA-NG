@@ -126,10 +126,10 @@ export const CURATED_CAPABILITY_EXCEPTIONS: Record<string, MethodCapability> = {
       'wwjs Chat.clearMessages() → boolean (index.d.ts:1896); the injected sendClearChat returns false for an unknown chat (Injected/Utils.js:1220); baileys chatModify({clear:true,lastMessages}, jid) (Types/Chat.d.ts:75-78) — same last-message requirement as archiveChat, so a chat with no known history resolves false',
   },
   createGroup: {
-    wwjs: { status: 'not-available', rootCause: 'library-limitation' },
+    wwjs: { status: 'supported' },
     baileys: { status: 'supported' },
     evidence:
-      'baileys groupCreate(subject, participants) → GroupMetadata (Socket/groups.d.ts). wwjs Client.createGroup exists and is typed Promise<CreateGroupResult | string> (index.d.ts) but its injected evaluate reaches a WhatsApp Web internal that no longer exposes findImpl (Client.js:2325) — measured live on TWO builds, 2.3000.1044858477-alpha auto-resolved and 2.3000.1044770897-alpha pinned, both TypeError "this.findImpl is not a function" reaching the caller as a bare 500. Bare and @c.us-qualified participant ids fail identically, so the id shape is not the variable, and varying the build is what separates this from registry pin drift. findImpl appears in neither the installed Client.js nor any OpenWA patcher, so it is the page\'s, not the library\'s, and cannot be patched around. Baileys creates groups normally on the same account',
+      'baileys groupCreate(subject, participants) → GroupMetadata (Socket/groups.d.ts). wwjs Client.createGroup(title, participants, {autoSendInviteV4: false}) → CreateGroupResult | string (index.d.ts); its job WAWebGroupCreateJob is defined only once WAWebNewGroupFlowLoadable has loaded, which the adapter loads in the page first, and the invitation branch the option skips reaches Chat.find, whose findImpl current builds lack (the TypeError #1261 measured). Measured live upstream for #2186: the group was created with its participant added',
   },
   deleteContact: {
     wwjs: { status: 'supported' },
@@ -254,7 +254,7 @@ export const CURATED_CAPABILITY_EXCEPTIONS: Record<string, MethodCapability> = {
     wwjs: { status: 'supported' },
     baileys: { status: 'supported' },
     evidence:
-      'wwjs Client.acceptInvite(inviteCode) → res.gid._serialized (index.d.ts:23; Client.js:1845); baileys groupAcceptInvite(code) → string|undefined (Socket/groups.d.ts:25) — undefined mapped to a thrown error',
+      'wwjs runs the join job Client.acceptInvite uses, in-page, after loading its bundle (wwebjs-group-page.ts); baileys groupAcceptInvite(code) → string|undefined (Socket/groups.d.ts:25) — undefined mapped to a thrown error',
   },
   pinChat: {
     wwjs: { status: 'supported' },

@@ -5,6 +5,8 @@ import { EngineTransportError } from '../../common/errors/engine-transport.error
 import { chatKind, isChannelJid } from '../identity/wa-id';
 import { WwebjsMessaging } from './wwebjs-messaging';
 import { type WwebjsEngineHost } from './wwebjs-host';
+import { isNotice, isUnlistedContentless } from './wwebjs-message-events';
+import { wwebjsBody } from './message-mapper';
 
 /**
  * Chat-list operations extracted from WhatsAppWebJsAdapter. The adapter keeps the public methods as
@@ -51,6 +53,12 @@ export class WwebjsChats {
         continue;
       }
 
+      // An entry nobody sent is not the chat's last message.
+      const lastMessage =
+        chat.lastMessage && !isNotice(chat.lastMessage) && !isUnlistedContentless(chat.lastMessage)
+          ? chat.lastMessage
+          : undefined;
+
       summaries.push({
         id,
         name: chat.name || id,
@@ -59,7 +67,8 @@ export class WwebjsChats {
         unreadCount: chat.unreadCount || 0,
         timestamp: chat.timestamp || 0,
         // A location message's body is the base64 map thumbnail; don't surface it as the chat preview.
-        lastMessage: chat.lastMessage?.type === MessageTypes.LOCATION ? '📍' : chat.lastMessage?.body || undefined,
+        lastMessage:
+          lastMessage?.type === MessageTypes.LOCATION ? '📍' : (lastMessage && wwebjsBody(lastMessage)) || undefined,
       });
     }
 

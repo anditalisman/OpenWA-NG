@@ -35,7 +35,9 @@ import {
 // Reading an invite code is admin-only, but the groups list returns every group the account
 // belongs to whatever its role — so these two statuses apply to ids the caller was just given.
 const INVITE_CODE_403 = 'The engine refused the request — admin rights required for this group';
-const INVITE_CODE_503 = 'WhatsApp did not answer the invite-code query — retry shortly';
+const INVITE_CODE_503 =
+  'WhatsApp did not answer the invite-code query — retry shortly. On whatsapp-web.js also when WhatsApp rate-limited ' +
+  "it or the page's invite link bundle did not load; nothing was changed.";
 
 // Shared by the four participant writes, whose 200 reports per-participant refusals inside `results` —
 // so this 503 has to say, on all four, that it is not one of those.
@@ -111,7 +113,11 @@ export class GroupController {
   @ApiParam({ name: 'sessionId', description: 'Session ID' })
   @ApiBody({ type: JoinGroupDto })
   @ApiResponse({ status: 200, description: 'Joined the group', type: GroupJoinedResponseDto })
-  @ApiResponse({ status: 400, description: 'Invalid or expired invite code, or session is not started' })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Invalid or expired invite code, session is not started, or the group needs an admin to approve new members (a request to join was sent)',
+  })
   @ApiResponse({
     status: 503,
     description:
@@ -178,7 +184,14 @@ export class GroupController {
   @ApiResponse({
     status: 501,
     description:
-      'Not supported by the active engine: whatsapp-web.js reaches a WhatsApp Web internal that no longer exists, so group creation is Baileys-only.',
+      'On whatsapp-web.js, answered when the WhatsApp Web build the session runs has no job to create a group with. ' +
+      'Nothing was asked of WhatsApp.',
+  })
+  @ApiResponse({
+    status: 503,
+    description:
+      "On whatsapp-web.js, the page's New group bundle failed to load or stayed pending for ten seconds. Nothing was " +
+      'asked of WhatsApp, so retry after a pause. A timed-out create is not answered 503, because the group may exist.',
   })
   async create(@Param('sessionId') sessionId: string, @Body() dto: CreateGroupDto) {
     return this.groupService.createGroup(sessionId, dto.name, dto.participants);
